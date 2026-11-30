@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Sentinel: follow-up</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8C1D40">
+<link rel="icon" type="image/png" href="icon-192.png">
+<!--
+  The link health services email to someone who asked for a follow-up (followup.html?id=...).
+  The person adds what they were diagnosed with. This page can only ADD the answer, once;
+  it cannot read the follow-up (so it never shows the email address). See firestore.rules.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+<style> main { max-width: 640px; } .form { display: grid; gap: 16px; } </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="appbar">
+    <a class="brand" href="./#home">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FFC627" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2-6 4 12 3-9 2 3h5"/></svg></div>
+      <div><h1>Campus Sentinel</h1><div class="sub">Follow-up</div></div>
+    </a>
+  </header>
+  <main>
+    <section class="panel" id="box">
+      <span class="eyebrow">ASU Health Services follow-up</span>
+      <h2>What did you find out?</h2>
+      <p class="muted">You asked us to follow up after reporting symptoms. If you saw a clinician or took a test, tell us what it showed. This helps check how well Campus Sentinel recognizes illnesses. Your original report stays anonymous.</p>
+      <form class="form" id="form">
+        <fieldset><legend>Were you tested (for example a flu, COVID-19 or strep test)?</legend>
+          <label class="check"><input type="radio" name="tested" value="yes"> Yes</label>
+          <label class="check"><input type="radio" name="tested" value="no" checked> No</label>
+        </fieldset>
+        <label class="field">What were you diagnosed with, or what did the test show?<select id="dx"></select></label>
+        <label class="field">About when? (optional)<input type="date" id="when"></label>
+        <p class="err" id="err" hidden></p>
+        <button class="btn" type="submit" id="send">Send</button>
+      </form>
+    </section>
+    <p class="hint">Not medical advice. For trouble breathing, a stiff neck with fever, confusion, or chest pain, call 911.</p>
+  </main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="followup-shared.js?v=1"></script>
+<script>
+const $ = id => document.getElementById(id);
+const F = window.FollowupShared;
+const id = new URLSearchParams(location.search).get("id") || "";
+$("dx").innerHTML = `<option value="">Choose one</option>` + Object.entries(F.DX).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
+$("when").max = new Date().toISOString().slice(0, 10);
+const done = () => { $("box").innerHTML = `<span class="eyebrow">Thank you</span><h2>Got it.</h2><p class="muted">Your answer was added to your follow-up. Feel better! If you get worse, contact ASU Health Services.</p><p><a href="./#home">See what's going around campus</a></p>`; };
+if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) $("box").innerHTML = `<h2>This link isn't complete</h2><p class="muted">Open the link from your email again, or reply to the email instead.</p>`;
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const dx = $("dx").value;
+  if (!dx) { $("err").hidden = false; $("err").textContent = "Choose an answer (or \"No diagnosis\")."; return; }
+  const answer = { tested: document.querySelector('input[name="tested"]:checked').value, diagnosis: dx, diagnosedOn: $("when").value || "", reportedAt: new Date().toISOString() };
+  $("send").disabled = true;
+  try {
+    if (id.startsWith("demo-fu-")) {               // demo follow-up made in this browser tab
+      const ov = JSON.parse(sessionStorage.getItem(F.DEMO_KEY + "-status") || "{}");
+      ov[id] = { ...(ov[id] || {}), ...answer }; sessionStorage.setItem(F.DEMO_KEY + "-status", JSON.stringify(ov));
+      return done();
+    }
+    if (!window.firebase || !window.FIREBASE_CONFIG) throw new Error("offline");
+    if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+    await firebase.firestore().collection("followups").doc(id).update(answer);
+    done();
+  } catch (err) {
+    $("send").disabled = false; $("err").hidden = false;
+    $("err").textContent = err && err.code === "permission-denied" ? "This follow-up already has an answer, or the link is no longer valid."
+      : err && err.code === "not-found" ? "We couldn't find this follow-up. Check the link in your email." : "It didn't send. Check your connection and try again.";
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,913 @@
+{
+ "_about": "Advice playbook for Campus Sentinel. Each entry was written from the public health source(s) listed in src. First written by the Sprint 6 Guidance tab (Nguyen); extended with campus settings (dining, classes, gym, events, transit, clinical). Entries with review: true go beyond their source's wording and should be checked by a health professional. The AI briefings may only give advice that cites entries from this file. Fields: syn = syndrome ids or 'any'; people = 'all' or people ids from campus-config.js; settings = where the advice applies; rel = how close the signal is ('here' = your residence, 'campus' = your campus, 'elsewhere'); tier = lowest signal level that shows it; kind = now / sick / watch / role.",
+ "healthContact": {
+  "name": "ASU Health Services",
+  "phone": "",
+  "url": "https://eoss.asu.edu/health"
+ },
+ "sources": {
+  "cdcNoro": {
+   "label": "CDC: How to prevent norovirus",
+   "url": "https://www.cdc.gov/norovirus/prevention/"
+  },
+  "mcNoro": {
+   "label": "Maricopa County: Norovirus",
+   "url": "https://www.maricopa.gov/6593/Norovirus"
+  },
+  "cdcNoroHcp": {
+   "label": "CDC: Norovirus outbreak guidelines",
+   "url": "https://www.cdc.gov/infection-control/hcp/norovirus-guidelines/summary-recommendations.html"
+  },
+  "cdcResp": {
+   "label": "CDC: Preventing spread of respiratory viruses when you're sick",
+   "url": "https://www.cdc.gov/respiratory-viruses/prevention/precautions-when-sick.html"
+  },
+  "cdcMening": {
+   "label": "CDC: Meningococcal disease",
+   "url": "https://www.cdc.gov/meningococcal/about"
+  },
+  "mnCollege": {
+   "label": "Minnesota Dept. of Health: Meningococcal disease, what college students need to know",
+   "url": "https://www.health.mn.gov/diseases/meningococcal/collegefact.html"
+  },
+  "flMen": {
+   "label": "Florida Dept. of Health: Meningococcal disease",
+   "url": "https://www.floridahealth.gov/diseases-and-conditions/disease/meningococcal-disease/"
+  },
+  "cdcMeasles": {
+   "label": "CDC: Measles, what to do if you get sick or exposed",
+   "url": "https://www.cdc.gov/measles/if-sick-exposed/"
+  },
+  "cdcMrsa": {
+   "label": "CDC: MRSA in the community",
+   "url": "https://www.cdc.gov/mrsa/community/index.html"
+  },
+  "cdcHand": {
+   "label": "CDC: Clean hands",
+   "url": "https://www.cdc.gov/clean-hands/about"
+  },
+  "jamaK": {
+   "label": "JAMA Netw Open (2026): 2025-26 flu season, drifted A(H3N2) subclade K",
+   "url": "https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2850461"
+  }
+ },
+ "entries": [
+  {
+   "id": "gi-wash",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcNoro",
+    "mcNoro"
+   ],
+   "review": false,
+   "text": "Wash your hands with soap and water, especially after the bathroom and before eating. Hand sanitizer does not work well against norovirus."
+  },
+  {
+   "id": "gi-clean",
+   "syn": [
+    "gi"
+   ],
+   "people": [
+    "resident",
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcNoro"
+   ],
+   "review": false,
+   "text": "Clean up vomit or diarrhea right away. Disinfect toilets, faucets, doorknobs and other touched surfaces with a bleach-based cleaner or a product labeled for norovirus, and wash soiled laundry in hot water."
+  },
+  {
+   "id": "gi-share",
+   "syn": [
+    "gi"
+   ],
+   "people": [
+    "resident",
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "alert",
+   "kind": "now",
+   "src": [
+    "cdcNoro"
+   ],
+   "review": true,
+   "text": "Skip shared food and drinks in your hall for now, and avoid sharing utensils or cups."
+  },
+  {
+   "id": "gi-sick",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcNoro",
+    "mcNoro"
+   ],
+   "review": false,
+   "text": "If you are vomiting or have diarrhea, stay home and away from others, and do not prepare food or care for others, until at least 48 hours after your symptoms stop. You can still pass it on for 2 weeks or more, so keep washing your hands."
+  },
+  {
+   "id": "gi-fluids",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcNoro"
+   ],
+   "review": true,
+   "text": "Sip fluids often. Get medical care if you cannot keep fluids down, feel dizzy when standing, pass very little urine, or see blood in your vomit or stool."
+  },
+  {
+   "id": "gi-watch",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "watch",
+   "src": [
+    "mcNoro"
+   ],
+   "review": false,
+   "text": "Symptoms usually start 12 to 48 hours after exposure and last 1 to 3 days. If you may have been exposed, watch for symptoms over the next two days."
+  },
+  {
+   "id": "gi-dining",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "dining"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcNoro"
+   ],
+   "review": true,
+   "text": "In dining halls and shared kitchens, wash hands with soap before you eat, use clean serving utensils, and do not cook or serve food for others while sick or for 48 hours after."
+  },
+  {
+   "id": "gi-ra",
+   "syn": [
+    "gi"
+   ],
+   "people": [
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcNoro",
+    "cdcNoroHcp"
+   ],
+   "review": true,
+   "text": "Remind residents to wash with soap and water and to stay in their rooms, away from shared spaces and kitchens, while sick and for 48 hours after. Post handwashing reminders in bathrooms, ask custodial staff for extra disinfection of shared bathrooms, and tell residence life and {health} how many residents are affected."
+  },
+  {
+   "id": "gi-fac",
+   "syn": [
+    "gi"
+   ],
+   "people": [
+    "faculty"
+   ],
+   "settings": [
+    "classes"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcNoro"
+   ],
+   "review": true,
+   "text": "Allow students who are vomiting or have diarrhea to stay home without penalty. If you have these symptoms yourself, stay home until 48 hours after they stop."
+  },
+  {
+   "id": "gi-clinical",
+   "syn": [
+    "gi"
+   ],
+   "people": "all",
+   "settings": [
+    "clinical"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcNoroHcp"
+   ],
+   "review": true,
+   "text": "Do not work clinical shifts or care for patients while you have vomiting or diarrhea, and follow your site's return-to-work rule (usually 48 hours after symptoms stop)."
+  },
+  {
+   "id": "resp-vax",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcResp"
+   ],
+   "review": false,
+   "text": "Stay up to date on vaccines for flu and COVID-19, and RSV if you are eligible. Vaccines protect against serious illness."
+  },
+  {
+   "id": "resp-prevent",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcResp"
+   ],
+   "review": false,
+   "text": "Wash your hands often, open windows or move outdoors when you can, and consider a well-fitting mask in crowded indoor spaces, especially around people at higher risk of severe illness."
+  },
+  {
+   "id": "resp-sick",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcResp"
+   ],
+   "review": false,
+   "text": "With a fever, cough, chills or body aches, stay home and away from others and test for COVID-19 and flu. You can go back to normal activities when, for at least 24 hours, your symptoms are improving overall and you have had no fever without fever-reducing medicine. Take extra precautions for the next 5 days."
+  },
+  {
+   "id": "resp-treat",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcResp"
+   ],
+   "review": false,
+   "text": "If you test positive, ask a health care provider about antiviral treatment, especially if you are at higher risk of severe illness."
+  },
+  {
+   "id": "resp-crowds",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "events",
+    "transit",
+    "classes"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "In crowded indoor places such as lecture halls, events, buses and the light rail, a well-fitting mask and more fresh air lower your risk, especially while flu or COVID-19 is rising."
+  },
+  {
+   "id": "resp-gym",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "gym"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcResp",
+    "cdcHand"
+   ],
+   "review": true,
+   "text": "Skip the gym and team practice while you have a fever, and clean your hands after using shared equipment."
+  },
+  {
+   "id": "resp-ra",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": [
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "Encourage sick residents to stay in their rooms and wear a mask if they must be around others. Share where to get tested and vaccinated, and tell residence life and {health} if several residents are sick."
+  },
+  {
+   "id": "resp-fac",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": [
+    "faculty"
+   ],
+   "settings": [
+    "classes"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "Make it easy for sick students to stay home, with flexible attendance and make-up work. If you are sick yourself, stay home until you have been fever-free for 24 hours and are improving."
+  },
+  {
+   "id": "resp-clinical",
+   "syn": [
+    "ili",
+    "resp"
+   ],
+   "people": "all",
+   "settings": [
+    "clinical"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "Before a clinical shift, check yourself for fever and respiratory symptoms, and follow your site's masking and return-to-work rules if you are sick."
+  },
+  {
+   "id": "flu-drift",
+   "syn": [
+    "ili"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus",
+    "elsewhere"
+   ],
+   "tier": "watch",
+   "kind": "watch",
+   "src": [
+    "jamaK",
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "Sequencing shows a newer flu A(H3N2) subclade spreading. Drifted flu viruses can partly escape the vaccine, but the flu shot still protects against serious illness, and antiviral medicines still work against them, so get vaccinated and seek early treatment if you are at higher risk."
+  },
+  {
+   "id": "neuro-signs",
+   "syn": [
+    "neuro"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus",
+    "elsewhere"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcMening",
+    "mnCollege"
+   ],
+   "review": false,
+   "text": "Know the warning signs: sudden high fever with a severe headache and a stiff neck, confusion, sensitivity to light, or a rash. If you or a friend has them, get emergency care right away. Meningococcal disease can become serious within hours."
+  },
+  {
+   "id": "neuro-share",
+   "syn": [
+    "neuro"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone",
+    "events"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "mnCollege"
+   ],
+   "review": false,
+   "text": "Do not share drinks, utensils, cups, lip products, vapes or cigarettes, and wash your hands often."
+  },
+  {
+   "id": "neuro-vax",
+   "syn": [
+    "neuro"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "mnCollege"
+   ],
+   "review": false,
+   "text": "Check that your meningococcal vaccine (MenACWY) is up to date. It is recommended for first-year students living in residence halls. Ask {health} or your provider whether MenB makes sense for you."
+  },
+  {
+   "id": "neuro-sick",
+   "syn": [
+    "neuro"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcMening",
+    "mnCollege"
+   ],
+   "review": true,
+   "text": "If you have these symptoms, go to an emergency room or urgent care now. Do not wait to see if they pass. Say you are worried about meningitis and tell them if you live in a residence hall."
+  },
+  {
+   "id": "neuro-exposed",
+   "syn": [
+    "neuro"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "watch",
+   "src": [
+    "flMen"
+   ],
+   "review": false,
+   "text": "If you have had close contact with someone diagnosed (a shared room, kissing, shared drinks), contact {health} or a health care provider immediately. Public health may advise preventive treatment."
+  },
+  {
+   "id": "neuro-ra",
+   "syn": [
+    "neuro"
+   ],
+   "people": [
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcMening"
+   ],
+   "review": true,
+   "text": "Tell residence life and {health} immediately about any resident with fever, severe headache, stiff neck or confusion. Do not wait for a diagnosis, and do not share the resident's name beyond those who need it."
+  },
+  {
+   "id": "neuro-fac",
+   "syn": [
+    "neuro"
+   ],
+   "people": [
+    "faculty"
+   ],
+   "settings": [
+    "classes"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcMening"
+   ],
+   "review": true,
+   "text": "If a student has fever with a severe headache, stiff neck or confusion, call emergency services. Do not wait for class to end."
+  },
+  {
+   "id": "skin-share",
+   "syn": [
+    "skin"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone",
+    "residence"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcMrsa"
+   ],
+   "review": false,
+   "text": "Do not share towels, washcloths, razors or clothing, and wash laundry before others use it. Wash your hands often."
+  },
+  {
+   "id": "skin-gym",
+   "syn": [
+    "skin"
+   ],
+   "people": "all",
+   "settings": [
+    "gym"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcMrsa"
+   ],
+   "review": true,
+   "text": "At the gym or in team sports, shower after practice, cover cuts and scrapes, wipe down shared equipment, and do not share towels or razors."
+  },
+  {
+   "id": "skin-sore",
+   "syn": [
+    "skin"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcMrsa"
+   ],
+   "review": false,
+   "text": "Cover any red, swollen or draining skin sore with a clean, dry bandage and see a health care provider, especially if you also have a fever."
+  },
+  {
+   "id": "skin-fever",
+   "syn": [
+    "skin"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "sick",
+   "src": [
+    "cdcMeasles"
+   ],
+   "review": false,
+   "text": "If you have a rash with a fever, call {health} or your provider before you go in, so they can protect other people from exposure (measles is one reason). Stay home until you have been seen."
+  },
+  {
+   "id": "skin-mmr",
+   "syn": [
+    "skin"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcMeasles"
+   ],
+   "review": true,
+   "text": "Check that your MMR (measles) vaccination is up to date. Ask {health} if you are not sure."
+  },
+  {
+   "id": "skin-ra",
+   "syn": [
+    "skin"
+   ],
+   "people": [
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcMrsa"
+   ],
+   "review": true,
+   "text": "If a resident has a spreading rash or sores, ask them not to share bedding or towels and to see {health}. Tell residence life if several residents are affected."
+  },
+  {
+   "id": "skin-fac",
+   "syn": [
+    "skin"
+   ],
+   "people": [
+    "faculty"
+   ],
+   "settings": [
+    "classes"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "role",
+   "src": [
+    "cdcMeasles"
+   ],
+   "review": true,
+   "text": "If a student tells you about a rash with fever, suggest they call {health} before coming in."
+  },
+  {
+   "id": "other-general",
+   "syn": [
+    "other"
+   ],
+   "people": "all",
+   "settings": [
+    "everyone"
+   ],
+   "rel": [
+    "here",
+    "campus"
+   ],
+   "tier": "watch",
+   "kind": "now",
+   "src": [
+    "cdcHand",
+    "cdcResp"
+   ],
+   "review": true,
+   "text": "Illness reports are up here, but the symptoms are too varied to point to one cause. Wash your hands, stay home when you are sick, and contact {health} if symptoms last more than a few days or get worse."
+  },
+  {
+   "id": "any-resident",
+   "syn": [
+    "any"
+   ],
+   "people": [
+    "resident"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "alert",
+   "kind": "role",
+   "src": [],
+   "review": true,
+   "text": "A cluster has been detected in your hall. Report your own symptoms on the Report page so health staff see the full picture, and let hallmates know to stay home when sick."
+  },
+  {
+   "id": "any-ra",
+   "syn": [
+    "any"
+   ],
+   "people": [
+    "ra"
+   ],
+   "settings": [
+    "residence"
+   ],
+   "rel": [
+    "here"
+   ],
+   "tier": "alert",
+   "kind": "role",
+   "src": [],
+   "review": true,
+   "text": "Keep a short, factual note of what you have seen and when, and share it with residence life and {health}. Avoid naming sick residents to others."
+  }
+ ],
+ "always": [
+  {
+   "id": "a-urgent",
+   "urgent": true,
+   "src": [
+    "cdcMening",
+    "cdcNoro"
+   ],
+   "review": true,
+   "text": "Get emergency care now (call 911 or go to the nearest emergency room) for trouble breathing, a stiff neck with fever, confusion, a severe headache, blood in vomit or stool, or dehydration you cannot fix: you cannot keep fluids down, you are dizzy when standing, or you are passing very little urine."
+  },
+  {
+   "id": "a-hands",
+   "src": [
+    "cdcHand"
+   ],
+   "review": false,
+   "text": "Wash your hands with soap and water for about 20 seconds, especially after using the bathroom and before eating."
+  },
+  {
+   "id": "a-home",
+   "src": [
+    "cdcResp",
+    "cdcNoro"
+   ],
+   "review": false,
+   "text": "If you are sick, stay home and away from others. How long depends on the illness."
+  },
+  {
+   "id": "a-vax",
+   "src": [
+    "cdcResp",
+    "mnCollege"
+   ],
+   "review": false,
+   "text": "Stay up to date on vaccines: flu and COVID-19 each season, RSV if you are eligible, and meningococcal (MenACWY) for first-year students living in residence halls."
+  },
+  {
+   "id": "a-care",
+   "src": [],
+   "review": false,
+   "text": "Not sure what you have? Contact {health}. This page is not a diagnosis."
+  }
+ ]
+}

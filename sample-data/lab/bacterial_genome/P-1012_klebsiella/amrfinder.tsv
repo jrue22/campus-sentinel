@@ -1,0 +1,5 @@
+Protein identifier	Contig id	Start	Stop	Strand	Gene symbol	Sequence name	Scope	Element type	Element subtype	Class	Subclass	Method	Target length	Reference sequence length	% Coverage of reference sequence	% Identity to reference sequence	Alignment length	Accession of closest sequence	Name of closest sequence	HMM id	HMM description
+NA	contig_1	1000	1860	+	blaCTX-M-15	class A extended-spectrum beta-lactamase CTX-M-15	core	AMR	AMR	BETA-LACTAM	CEPHALOSPORIN	EXACTX	287	287	100.00	100.00	287	NA	class A extended-spectrum beta-lactamase CTX-M-15	NA	NA
+NA	contig_2	2000	2860	+	blaSHV-28	class A beta-lactamase SHV-28	core	AMR	AMR	BETA-LACTAM	BETA-LACTAM	BLASTX	287	287	100.00	99.90	287	NA	class A beta-lactamase SHV-28	NA	NA
+NA	contig_3	3000	3860	+	sul2	sulfonamide-resistant dihydropteroate synthase Sul2	core	AMR	AMR	SULFONAMIDE	SULFONAMIDE	EXACTX	287	287	100.00	100.00	287	NA	sulfonamide-resistant dihydropteroate synthase Sul2	NA	NA
+NA	contig_4	4000	4860	+	dfrA14	trimethoprim-resistant dihydrofolate reductase DfrA14	core	AMR	AMR	TRIMETHOPRIM	TRIMETHOPRIM	EXACTX	287	287	100.00	100.00	287	NA	trimethoprim-resistant dihydrofolate reductase DfrA14	NA	NA

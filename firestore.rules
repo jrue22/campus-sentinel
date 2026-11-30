@@ -1,0 +1,238 @@
+rules_version = '2';
+
+// Security rules for Campus Sentinel.
+// Anyone may READ reports (the dashboard is public) and CREATE a report,
+// but only if it has exactly the expected shape. Wastewater samples can be
+// read by anyone but added only by signed-in uploaders on the list below. Nobody can edit
+// reports from the website, and only EXAMPLE data (demo: true) can be deleted, by an
+// uploader, so demo-data.html can refresh it. The project owner can still delete anything
+// in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function validReport(d) {
+      return d.keys().hasOnly(['campuses', 'residence', 'onset', 'symptoms', 'maxTempF',
+                               'severity', 'contacts', 'sharedMeal', 'travel',
+                               'sawProvider', 'submittedAt', 'demo'])
+        && d.keys().hasAll(['campuses', 'residence', 'onset', 'symptoms', 'severity',
+                            'contacts', 'sharedMeal', 'travel', 'sawProvider', 'submittedAt'])
+        && d.campuses is list && d.campuses.size() >= 1 && d.campuses.size() <= 6
+        && d.residence is string && d.residence.size() <= 40
+        && d.onset is string && d.onset.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.symptoms is list && d.symptoms.size() >= 1 && d.symptoms.size() <= 25
+        && (!('maxTempF' in d) || d.maxTempF == null
+            || (d.maxTempF is number && d.maxTempF >= 95 && d.maxTempF <= 108))
+        && d.severity in ['mild', 'moderate', 'severe']
+        && d.contacts in ['yes', 'no', 'unsure']
+        && d.sharedMeal is bool && d.travel is bool && d.sawProvider is bool
+        && d.submittedAt is string && d.submittedAt.size() <= 40
+        && (!('demo' in d) || d.demo is bool);
+    }
+
+    function validWastewater(d) {
+      return d.keys().hasOnly(['site', 'target', 'date', 'copiesPerL', 'pmmovPerL', 'submittedAt', 'demo'])
+        && d.keys().hasAll(['site', 'target', 'date', 'copiesPerL', 'submittedAt'])
+        && d.site is string && d.site.size() <= 40
+        && d.target is string && d.target.size() <= 20
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.copiesPerL is number && d.copiesPerL >= 0 && d.copiesPerL <= 1000000000000
+        && (!('pmmovPerL' in d) || d.pmmovPerL == null || (d.pmmovPerL is number && d.pmmovPerL > 0))
+        && d.submittedAt is string && d.submittedAt.size() <= 40
+        && (!('demo' in d) || d.demo is bool);
+    }
+
+    match /reports/{reportId} {
+      allow read: if true;
+      allow create: if validReport(request.resource.data);
+      allow update: if false;
+      // Only example data can be deleted, and only by an uploader (demo-data.html refreshes it).
+      allow delete: if isLabUploader() && resource.data.demo == true;
+    }
+
+    // Only these signed-in Google accounts may upload wastewater results.
+    // Replace YOUR-EMAIL@asu.edu with the uploader's email (add more, comma-separated).
+    // Lab data must come from a trusted source: one fake sample would show a
+    // "high" alert on every dashboard.
+    function isLabUploader() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['drewgordon9@gmail.com'];
+    }
+
+    // One sequencing result: lineage (SARS-CoV-2) or clade (influenza) shares for one site and date.
+    // "pathogen" is optional: missing means SARS-CoV-2.
+    function validLineages(d) {
+      return d.keys().hasOnly(['site', 'date', 'lineages', 'submittedAt', 'demo', 'pathogen'])
+        && (!('pathogen' in d) || d.pathogen in ['sars2', 'fluA', 'fluB'])
+        && d.keys().hasAll(['site', 'date', 'lineages', 'submittedAt'])
+        && d.site is string && d.site.size() <= 40
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.lineages is list && d.lineages.size() >= 1 && d.lineages.size() <= 40
+        && d.submittedAt is string && d.submittedAt.size() <= 40
+        && (!('demo' in d) || d.demo is bool);
+    }
+
+    match /lineages/{sampleId} {
+      allow read: if true;
+      allow create, update: if isLabUploader() && validLineages(request.resource.data);
+      allow delete: if isLabUploader() && resource.data.demo == true;
+    }
+
+    // Demo feed posts: anyone in class can add a short, anonymous post. Nobody can edit or delete
+    // them from the website (the owner can clear them in the Firebase console after the demo).
+    function validPost(d) {
+      return d.keys().hasOnly(['text', 'createdAt', 'demo'])
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 280
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.demo == true;
+    }
+
+    match /media_posts/{postId} {
+      allow read: if true;
+      allow create: if validPost(request.resource.data);
+      allow update: if false;
+      allow delete: if isLabUploader();          // clearing the class's demo posts after a demo
+    }
+
+    // NLP results: written by the worker, which uses the Firebase Admin SDK (it bypasses these
+    // rules). From a browser, only an uploader can write or delete EXAMPLE records (demo-data.html).
+    match /media_extracted/{postId} {
+      allow read: if true;
+      allow create, update: if isLabUploader() && request.resource.data.demo == true;
+      allow delete: if isLabUploader() && resource.data.demo == true;
+    }
+
+    match /wastewater/{sampleId} {
+      allow read: if true;
+      allow create, update: if isLabUploader() && validWastewater(request.resource.data);
+      allow delete: if isLabUploader() && resource.data.demo == true;
+    }
+
+    // =================================================================
+    // AI GUIDANCE
+    // ai_guidance: one briefing per campus, written only by the worker (Admin SDK). Public.
+    // ai_requests: the website asks for personal guidance; the worker answers in the same document.
+    //   Anyone can create a request with only known fields, and read ONE request by its random id
+    //   (get), but nobody can list them. Requests hold no names: a campus, a residence and activities.
+    // =================================================================
+    match /ai_guidance/{campusId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    function validAiRequest(d) {
+      return d.keys().hasOnly(['campus', 'residence', 'person', 'activities', 'createdAt', 'status'])
+        && d.keys().hasAll(['campus', 'residence', 'person', 'activities', 'createdAt', 'status'])
+        && d.campus is string && d.campus.size() <= 20
+        && d.residence is string && d.residence.size() <= 40
+        && d.person is string && d.person.size() <= 20
+        && d.activities is list && d.activities.size() <= 8
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.status == 'new';
+    }
+
+    match /ai_requests/{requestId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if validAiRequest(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // =================================================================
+    // FOLLOW-UPS (optional email after a report). Private: only clinicians can read them.
+    // The anonymous report never holds the email; this is a separate document.
+    // The person can add their diagnosis ONCE through the emailed link (followup.html?id=...),
+    // without being able to read the document. Staff can update status and notes.
+    // =================================================================
+    function validFollowup(d) {
+      return d.keys().hasOnly(['email', 'syndrome', 'category', 'campus', 'onset', 'consent', 'createdAt', 'status'])
+        && d.email is string && d.email.size() <= 254 && d.email.matches('[^@ ]+@[^@ ]+[.][A-Za-z]+')
+        && d.syndrome in ['ili', 'resp', 'gi', 'skin', 'neuro', 'other']
+        && d.category is string && d.category.size() <= 20
+        && d.campus is string && d.campus.size() <= 20
+        && d.onset is string && d.onset.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.consent == true
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.status == 'new';
+    }
+    function validDiagnosis(d) {
+      return d.tested in ['yes', 'no']
+        && d.diagnosis is string && d.diagnosis.size() <= 40
+        && d.diagnosedOn is string && d.diagnosedOn.size() <= 10
+        && d.reportedAt is string && d.reportedAt.size() <= 40;
+    }
+
+    match /followups/{followupId} {
+      allow create: if validFollowup(request.resource.data);
+      allow read: if isClinician();
+      allow update: if (isClinician()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'contactedAt', 'note'])
+            && request.resource.data.status in ['new', 'contacted', 'closed'])
+        || (!('diagnosis' in resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tested', 'diagnosis', 'diagnosedOn', 'reportedAt'])
+            && validDiagnosis(request.resource.data));
+      allow delete: if isClinician();
+    }
+
+    // =================================================================
+    // LAB PORTAL (lab.html): private health records, so nothing here is public.
+    //   clinicians   read and write every patient and result
+    //   patients     read only their OWN record and their OWN SIGNED results
+    //                (ownerEmail on the document must equal their verified Google email)
+    //   researchers  read only the de-identified copies (lab_deid)
+    // Keep these email lists the same as LAB_CONFIG in lab-config.js.
+    // Class project: use synthetic data only. Real patient data needs institutional
+    // approval and a HIPAA-covered setup.
+    // =================================================================
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isClinician() {
+      return signedIn() && request.auth.token.email in ['drewgordon9@gmail.com'];
+    }
+    function isResearcher() {
+      return signedIn() && request.auth.token.email in ['drewgordon9@gmail.com'];
+    }
+    function ownsIt() {
+      return signedIn() && resource.data.ownerEmail == request.auth.token.email;
+    }
+
+    function validLabPatient(d) {
+      return d.keys().hasAll(['code', 'name', 'birthYear', 'residence', 'ownerEmail', 'demo', 'createdAt'])
+        && d.code is string && d.code.size() <= 12
+        && d.name is string && d.name.size() <= 80
+        && d.birthYear is number && d.residence is string && d.residence.size() <= 40
+        && d.ownerEmail is string && d.ownerEmail.size() <= 120
+        && d.demo is bool;
+    }
+    function validLabResult(d) {
+      return d.keys().hasAll(['patientId', 'patientCode', 'ownerEmail', 'kind', 'collected', 'status', 'data', 'provenance', 'demo'])
+        && d.kind in ['pcr', 'culture', 'viral_genome', 'bacterial_genome']
+        && d.status in ['analyzed', 'signed']
+        && d.patientId is string && d.ownerEmail is string
+        && d.collected is string && d.collected.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.data is map && d.provenance is map && d.demo is bool
+        && (!('history' in d) || (d.history is list && d.history.size() <= 100));
+    }
+
+    match /lab_patients/{patientId} {
+      allow read: if isClinician() || ownsIt();
+      allow create, update: if isClinician() && validLabPatient(request.resource.data);
+      allow delete: if isClinician() && resource.data.demo == true;
+    }
+
+    match /lab_results/{resultId} {
+      allow read: if isClinician() || (ownsIt() && resource.data.status == 'signed');
+      allow create, update: if isClinician() && validLabResult(request.resource.data);
+      allow delete: if isClinician() && resource.data.demo == true;
+    }
+
+    // De-identified copies, written when a clinician signs a result.
+    match /lab_deid/{id} {
+      allow read: if isClinician() || isResearcher();
+      allow create, update: if isClinician() && !('ownerEmail' in request.resource.data)
+        && !('patientId' in request.resource.data) && !('name' in request.resource.data);
+      allow delete: if isClinician() && resource.data.demo == true;
+    }
+  }
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sentinel Follow-ups</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8C1D40">
+<link rel="icon" type="image/png" href="icon-192.png">
+<!--
+  CAMPUS SENTINEL: FOLLOW-UPS (staff page)
+  People who submit an anonymous report can choose to leave an email so health services can
+  follow up. Those emails live in the private "followups" collection (only clinicians can read
+  it, see firestore.rules), never on the report. This page lists them, opens a pre-written email
+  with a personal link (followup.html?id=...), and shows the diagnoses people send back next to
+  the classifier's label, which measures how well the symptom rules work.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+<style>
+  main { display: grid; gap: 18px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  td .btn { white-space: nowrap; }
+  .ok { color: var(--ok); font-weight: 600; } .no { color: var(--alert); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="appbar">
+    <a class="brand" href="./#home">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FFC627" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2-6 4 12 3-9 2 3h5"/></svg></div>
+      <div><h1>Campus Sentinel</h1><div class="sub">Follow-ups (staff)</div></div>
+    </a>
+    <nav class="topnav" aria-label="Main"><a href="./#home">Campuses</a><a href="lab.html">Lab (staff)</a></nav>
+    <div class="session" id="session"></div>
+  </header>
+  <main>
+    <p class="banner" id="problem" hidden></p>
+    <section class="panel" id="gate" hidden>
+      <span class="eyebrow">Staff only</span>
+      <h2>Sign in to see follow-ups</h2>
+      <p class="muted">Follow-up emails are private. Only clinicians on the list in firestore.rules (isClinician) can read them.</p>
+      <div class="row"><button class="btn" id="signIn" type="button">Sign in with Google</button><button class="btn ghost" id="demo" type="button">Try the demo (made-up data)</button></div>
+      <p class="hint" id="note"></p>
+    </section>
+    <section id="main" hidden style="display:grid;gap:18px">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Follow-up requests</h3><span class="eyebrow" id="mode"></span></div>
+        <p class="muted">Email opens your mail app with a short message and the person's private link. Mark it contacted when sent. Answers appear here when people use the link.</p>
+        <div class="table-box" id="list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Classifier vs reported diagnosis</h3><span class="eyebrow">How well do the symptom rules work?</span></div>
+        <p class="muted">For each person who sent back a diagnosis: does the syndrome the app assigned from their symptoms match the illness they were diagnosed with? Self-reported diagnoses, so a rough check, not a validation study.</p>
+        <div class="table-box" id="agree"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="lab-config.js?v=2"></script>
+<script src="followup-shared.js?v=1"></script>
+<script src="session.js?v=3"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const F = window.FollowupShared;
+const SYN = { ili: "Influenza-like illness", resp: "Other respiratory", gi: "Gastrointestinal", skin: "Rash / skin", neuro: "Meningitis-like", other: "Nonspecific" };
+const CAMPUS = { tempe: "Tempe", downtown: "Downtown Phoenix", poly: "Polytechnic", west: "West Valley", online: "Online" };
+let rows = [], unsub = null, demo = false;
+
+// Made-up follow-ups for the demo, plus any the person made in this tab from the report page.
+function demoRows() {
+  const d = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.toISOString().slice(0, 10); };
+  const base = [
+    ["avery.k@example.edu", "gi", "viral", "tempe", 4, "contacted", "yes", "noro"],
+    ["jordan.m@example.edu", "gi", "viral", "tempe", 3, "contacted", "yes", "noro"],
+    ["riley.s@example.edu", "gi", "viral", "tempe", 3, "contacted", "no", "none"],
+    ["taylor.b@example.edu", "ili", "viral", "downtown", 5, "contacted", "yes", "flu"],
+    ["jamie.r@example.edu", "ili", "viral", "downtown", 4, "contacted", "yes", "flu"],
+    ["quinn.d@example.edu", "ili", "viral", "downtown", 2, "new", null, null],
+    ["sam.w@example.edu", "ili", "bacterial", "poly", 6, "contacted", "yes", "strep"],
+    ["alex.j@example.edu", "ili", "bacterial", "poly", 3, "contacted", "yes", "mono"],
+    ["rowan.f@example.edu", "resp", "viral", "west", 2, "new", null, null],
+    ["casey.t@example.edu", "resp", "noninfectious", "west", 8, "closed", "no", "allergy"],
+    ["morgan.l@example.edu", "resp", "viral", "tempe", 5, "contacted", "yes", "covid"],
+  ].map(([email, syndrome, category, campus, ago, status, tested, dx], i) => ({ id: "demo-fu-" + i, email, syndrome, category, campus,
+    onset: d(ago), consent: true, createdAt: new Date(Date.now() - ago * 864e5).toISOString(), status, demo: true,
+    ...(dx ? { tested, diagnosis: dx, diagnosedOn: d(ago - 1), reportedAt: new Date().toISOString() } : {}) }));
+  let mine = [];
+  try { mine = JSON.parse(sessionStorage.getItem(F.DEMO_KEY) || "[]"); } catch (e) { /* ignore */ }
+  let ov = {};
+  try { ov = JSON.parse(sessionStorage.getItem(F.DEMO_KEY + "-status") || "{}"); } catch (e) { /* ignore */ }
+  return mine.concat(base).map(r => Object.assign(r, ov[r.id] || {}));
+}
+
+function link(r) { return new URL("followup.html?id=" + encodeURIComponent(r.id), location.href).href; }
+function mailto(r) {
+  const body = `Hi,\n\nYou asked ASU Health Services to follow up about the illness you reported on Campus Sentinel (it started around ${r.onset}). We hope you're feeling better.\n\nIf you saw a clinician or took a test, could you tell us what it showed? It takes about 30 seconds and helps us check how well the app recognizes illnesses on campus:\n${link(r)}\n\nIf you're still sick or getting worse, please contact us.\n\nASU Health Services`;
+  return "mailto:" + encodeURIComponent(r.email) + "?subject=" + encodeURIComponent("Following up on your Campus Sentinel report") + "&body=" + encodeURIComponent(body);
+}
+
+function render() {
+  rows.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const answered = rows.filter(r => r.diagnosis);
+  const scored = answered.filter(r => F.DX[r.diagnosis] && F.DX[r.diagnosis].syndrome);
+  const match = scored.filter(r => F.DX[r.diagnosis].syndrome === r.syndrome);
+  $("kpis").innerHTML = [["Follow-ups", rows.length, "people who left an email"], ["Waiting", rows.filter(r => r.status === "new").length, "not contacted yet"],
+    ["Answered", answered.length, "sent back a diagnosis"], ["Syndrome agreement", scored.length ? Math.round(100 * match.length / scored.length) + "%" : "–", `${match.length} of ${scored.length} with a diagnosis`]]
+    .map(([l, n, s]) => `<div class="kpi"><span class="eyebrow">${l}</span><span class="num">${n}</span><span class="delta"><span class="muted">${s}</span></span></div>`).join("");
+  $("list").innerHTML = rows.length ? `<table><thead><tr><th>Requested</th><th>Campus</th><th>Illness type (from symptoms)</th><th>Onset</th><th>Email</th><th>Status</th><th>Diagnosis reported</th><th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(String(r.createdAt).slice(0, 10))}</td><td>${esc(CAMPUS[r.campus] || r.campus)}</td><td>${esc(SYN[r.syndrome] || r.syndrome)} · ${esc(r.category)}</td>
+      <td>${esc(r.onset)}</td><td>${esc(r.email)}</td><td><span class="pill ${r.status === "new" ? "watch-p" : "plain-p"}">${esc(r.status)}</span></td>
+      <td>${r.diagnosis ? esc((F.DX[r.diagnosis] || { name: r.diagnosis }).name) + (r.tested === "yes" ? " (tested)" : "") : '<span class="muted">not yet</span>'}</td>
+      <td><div class="row"><a class="btn small" href="${esc(mailto(r))}" data-mail="${esc(r.id)}">Email</a>
+        ${r.status === "new" ? `<button class="btn ghost small" data-set="contacted" data-id="${esc(r.id)}">Mark contacted</button>` : ""}
+        ${r.status !== "closed" ? `<button class="btn ghost small" data-set="closed" data-id="${esc(r.id)}">Close</button>` : ""}
+        <button class="btn ghost small" data-copy="${esc(r.id)}">Copy link</button></div></td></tr>`).join("") + `</tbody></table>`
+    : `<div class="quiet">No follow-up requests yet. They appear when someone leaves an email after reporting symptoms.</div>`;
+  const by = {};
+  scored.forEach(r => { const k = F.DX[r.diagnosis].name; const b = by[k] = by[k] || { exp: SYN[F.DX[r.diagnosis].syndrome], n: 0, ok: 0, got: {} }; b.n++; if (F.DX[r.diagnosis].syndrome === r.syndrome) b.ok++; b.got[SYN[r.syndrome]] = (b.got[SYN[r.syndrome]] || 0) + 1; });
+  $("agree").innerHTML = scored.length ? `<table><thead><tr><th>Diagnosis</th><th>Expected syndrome</th><th>App assigned</th><th style="text-align:center">Match</th></tr></thead><tbody>` +
+    Object.entries(by).map(([k, b]) => `<tr><td>${esc(k)}</td><td>${esc(b.exp)}</td><td>${Object.entries(b.got).map(([g, n]) => esc(g) + " × " + n).join(", ")}</td><td class="n"><span class="${b.ok === b.n ? "ok" : "no"}">${b.ok} of ${b.n}</span></td></tr>`).join("") + `</tbody></table>`
+    : `<p class="muted">No diagnoses reported yet.</p>`;
+}
+
+async function setStatus(id, status) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  if (demo) {
+    let ov = {}; try { ov = JSON.parse(sessionStorage.getItem(F.DEMO_KEY + "-status") || "{}"); } catch (e) { /* ignore */ }
+    ov[id] = { status }; try { sessionStorage.setItem(F.DEMO_KEY + "-status", JSON.stringify(ov)); } catch (e) { /* ignore */ }
+    r.status = status; return render();
+  }
+  try { await Session.db().collection("followups").doc(id).update({ status, ...(status === "contacted" ? { contactedAt: new Date().toISOString() } : {}) }); }
+  catch (err) { alert("Couldn't update: " + (err.code || err.message)); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-set]"); if (b) return setStatus(b.dataset.id, b.dataset.set);
+  const c = e.target.closest("[data-copy]");
+  if (c) { const r = rows.find(x => x.id === c.dataset.copy); navigator.clipboard && navigator.clipboard.writeText(link(r)).then(() => { c.textContent = "Copied"; }); }
+});
+
+function show(s) {
+  if (unsub) { unsub(); unsub = null; }
+  demo = !!(s && s.mode === "demo");
+  const staff = s && (s.role === "clinician");
+  $("gate").hidden = !!staff; $("main").hidden = !staff;
+  if (!staff) { if (s) $("note").textContent = s.mode === "demo" ? "Pick the Clinician demo role (top right) to see follow-ups." : `${s.email} isn't on the clinician list.`; return; }
+  $("mode").textContent = demo ? "Demo: made-up data, plus any you left on the report page in this tab" : "Live";
+  if (demo) { rows = demoRows(); return render(); }
+  unsub = Session.db().collection("followups").onSnapshot(snap => { rows = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
+    err => { $("problem").hidden = false; $("problem").textContent = err.code === "permission-denied" ? "The database refused: publish the updated firestore.rules and check your email is in isClinician." : "Couldn't load follow-ups (" + err.code + ")."; });
+}
+$("signIn").onclick = () => Session.signIn().catch(err => { $("note").textContent = "Sign-in failed: " + err.message; });
+$("demo").onclick = () => Session.startDemo("clinician");
+Session.onChange(show);
+Session.init();
+if (Session.problem()) { $("note").textContent = "Sign-in is unavailable here (" + Session.problem() + ") The demo still works."; }
+</script>
+</body>
+</html>

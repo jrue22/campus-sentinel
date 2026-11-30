@@ -1,0 +1,3 @@
+Protein identifier	Contig id	Start	Stop	Strand	Gene symbol	Sequence name	Scope	Element type	Element subtype	Class	Subclass	Method	Target length	Reference sequence length	% Coverage of reference sequence	% Identity to reference sequence	Alignment length	Accession of closest sequence	Name of closest sequence	HMM id	HMM description
+NA	contig_1	1000	1860	+	blaTEM-1	class A broad-spectrum beta-lactamase TEM-1	core	AMR	AMR	BETA-LACTAM	BETA-LACTAM	EXACTX	287	287	100.00	100.00	287	NA	class A broad-spectrum beta-lactamase TEM-1	NA	NA
+NA	contig_2	2000	2860	+	gyrA_D87Y	Salmonella enterica quinolone resistant GyrA	core	AMR	POINT	QUINOLONE	QUINOLONE	EXACTX	287	287	100.00	100.00	287	NA	Salmonella enterica quinolone resistant GyrA	NA	NA

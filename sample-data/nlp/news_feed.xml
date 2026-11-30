@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PRACTICE FEED for testing Campus Sentinel. Every story is made up; links point to example.com. -->
+<rss version="2.0">
+  <channel>
+    <title>Sample Campus News (practice feed)</title>
+    <link>https://example.com/sample-news</link>
+    <description>Made-up stories for testing Campus Sentinel. Not a real news outlet.</description>
+    <item>
+      <title>RSV cases climbing among ASU Polytechnic students</title>
+      <link>https://example.com/sample-news/1</link>
+      <guid isPermaLink="false">sample-1</guid>
+      <pubDate>Mon, 30 Nov 2026 10:41:38 GMT</pubDate>
+      <description>Campus health staff at the Polytechnic campus in Mesa say more students are coming in with cough, congestion and fever. Several tested positive for RSV.</description>
+    </item>
+    <item>
+      <title>Third Salmonella case linked to West Valley food truck, now on the Tempe campus</title>
+      <link>https://example.com/sample-news/2</link>
+      <guid isPermaLink="false">sample-2</guid>
+      <pubDate>Sun, 29 Nov 2026 08:41:38 GMT</pubDate>
+      <description>County investigators say the new case, a Tempe student, ate at the same truck. All three had diarrhea, fever and stomach cramps.</description>
+    </item>
+    <item>
+      <title>County urges fall vaccines as respiratory season begins</title>
+      <link>https://example.com/sample-news/3</link>
+      <guid isPermaLink="false">sample-3</guid>
+      <pubDate>Sat, 28 Nov 2026 10:41:38 GMT</pubDate>
+      <description>Flu and COVID-19 shots are available at pharmacies and campus clinics.</description>
+    </item>
+    <item>
+      <title>Sun Devils clinch bowl eligibility with late field goal</title>
+      <link>https://example.com/sample-news/4</link>
+      <guid isPermaLink="false">sample-4</guid>
+      <pubDate>Fri, 27 Nov 2026 16:41:38 GMT</pubDate>
+      <description>The kick capped a 12-play drive in the final minute.</description>
+    </item>
+  </channel>
+</rss>

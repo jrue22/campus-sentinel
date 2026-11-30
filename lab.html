@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sentinel Lab</title>
+<meta name="description" content="Campus Sentinel Lab portal: lab and genome results for patients, clinicians and researchers.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8C1D40">
+<link rel="icon" type="image/png" href="icon-192.png">
+<!--
+  CAMPUS SENTINEL LAB PORTAL
+  --------------------------
+  Based on the KDI system in Servant et al., "Bioinformatics for precision medicine
+  in oncology" (Front. Genet. 2014). The same ideas, scaled to a campus clinic:
+    - data integration: PCR panels, cultures, viral and bacterial genome results in one place
+    - pipelines run elsewhere (Nextclade, AMRFinderPlus, mlst, chewBBACA); the portal imports,
+      checks quality, interprets and reports
+    - a review step: results with problems go to "needs review" before a clinician signs
+    - a worklist that tracks every result's status (KDI's "Bioinfo-Board")
+    - controlled access: patients, clinicians and researchers each see only what they should
+    - traceability: every result records where it came from, who imported it and who signed it
+
+  Files:
+    lab.html        this page: layout and styles
+    lab-app.js      the logic (numbered sections)
+    lab-config.js   who is a clinician or researcher, test targets, drugs, thresholds
+    lab-demo.js     synthetic demo patients and results
+  ALL DATA IN THE DEMO IS MADE UP. This is a class project, not a clinical system.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+<style>
+  /* Shared look is in app.css. Below: the lab page only. */
+  .badge { background: var(--alert); color: #fff; }
+  tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--surface-2); }
+  .demo-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.88rem; }
+  .demo-pick select { width: auto; min-height: 34px; padding: 4px 8px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .tabs button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 7px 14px; font-weight: 500; font-size: 0.88rem; cursor: pointer; min-height: 38px; display: inline-flex; gap: 6px; align-items: center; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); max-width: 100%; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font-size: 0.84rem; cursor: pointer; color: var(--ink-2); min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--surface-2); }
+
+  /* Result cards */
+  .result { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; background: var(--surface); }
+  .result.positive { border-left-color: var(--alert); }
+  .result.discuss { border-left-color: var(--watch); }
+  .result.negative { border-left-color: var(--ok); }
+  .result-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .flags { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .flags li { font-size: 0.88rem; padding: 7px 10px; border-radius: 6px; background: var(--surface-2); }
+  .flags li.discuss { background: var(--watch-bg); }
+  .flags li.alert { background: var(--alert-bg); }
+  .flags li b { font-weight: 600; }
+  .meta { display: flex; gap: 6px 14px; flex-wrap: wrap; font: 400 0.78rem var(--f-mono); color: var(--ink-2); }
+  .ast { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; font-size: 0.86rem; }
+  .ast span { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--line); padding: 2px 0; }
+  .sir { font: 600 0.78rem var(--f-mono); }
+  .sir.R { color: var(--alert); } .sir.I { color: var(--watch); } .sir.S { color: var(--ok); }
+  .chipline { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: 500 0.78rem var(--f-mono); padding: 3px 8px; border-radius: 6px; background: var(--surface-2); }
+  .chip.warn { background: var(--watch-bg); }
+
+  .heat text { font: 11px var(--f-mono); }
+  .patient-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 16px; }
+  .patient-head div { display: grid; gap: 2px; }
+
+  /* ---------- Printing: only the report is printed, always in light colors ---------- */
+  #printArea { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: #fff; color: #000; padding: 0; font-size: 11pt; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; }
+  }
+  .rpt { --ink: #111; --ink-2: #555; --line: #ccc; --surface-2: #f1eeef; color: #111; background: #fff; font: 10.5pt/1.45 var(--f-body); }
+  .rpt h1 { font-size: 18pt; } .rpt h2 { font-size: 13pt; margin: 14pt 0 6pt; } .rpt h3 { font-size: 11pt; margin: 8pt 0 4pt; }
+  .rpt .rpt-head { display: flex; justify-content: space-between; gap: 12pt; border-bottom: 2px solid #8C1D40; padding-bottom: 6pt; }
+  .rpt .synthetic { border: 1.5px solid #8A5D00; background: #FFF3D1; padding: 5pt 8pt; margin: 8pt 0; font-weight: 600; }
+  .rpt table { font-size: 9.5pt; } .rpt th { color: #555; }
+  .rpt .sec { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8pt; }
+  .rpt h2, .rpt h3 { break-after: avoid; page-break-after: avoid; }
+  .rpt .flag { padding: 3pt 6pt; margin: 2pt 0; border-left: 3px solid #8A5D00; background: #FFF8E6; }
+  .rpt .flag.alert { border-left-color: #B8330C; background: #FDF0EA; }
+  .rpt .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 18pt; margin-top: 18pt; }
+  .rpt .sign div { border-top: 1px solid #555; padding-top: 3pt; font-size: 9pt; color: #555; }
+  .rpt .foot { margin-top: 14pt; font-size: 8.5pt; color: #555; border-top: 1px solid #ccc; padding-top: 6pt; }
+  .rpt .big { font-size: 12pt; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="appbar">
+    <a class="brand" href="./#home">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FFC627" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2-6 4 12 3-9 2 3h5"/></svg></div>
+      <div><h1>Campus Sentinel</h1><div class="sub">Lab results</div></div>
+    </a>
+    <nav class="topnav" aria-label="Main">
+      <a href="./#home" data-nav="home">Campuses</a>
+      <a href="./#report" data-nav="report">Report symptoms</a>
+      <a href="lab.html" data-nav="lab" aria-current="page">Lab (staff)</a>
+    </nav>
+    <div class="session" id="session"></div>
+  </header>
+
+  <main>
+    <p class="banner" id="problem" hidden></p>
+
+    <!-- No role yet -->
+    <section id="view-landing" hidden>
+      <div class="panel" style="max-width:60ch">
+        <span class="eyebrow">Staff · lab portal</span>
+        <h2>Sign in to the lab portal</h2>
+        <p class="muted">For health services staff. Clinicians review and sign results, researchers see de-identified totals, and a person can see their own signed results. The public campus pages only ever get counts per campus.</p>
+        <div class="row"><button class="btn" type="button" id="labSignIn">Sign in with Google</button></div>
+        <p class="hint" id="labSignNote"></p>
+        <span class="eyebrow">Or try the demo (made-up data, no account)</span>
+        <div class="row">
+          <button class="btn ghost small" type="button" data-labdemo="clinician">Clinician</button>
+          <button class="btn ghost small" type="button" data-labdemo="researcher">Researcher</button>
+          <button class="btn ghost small" type="button" data-labdemo="community">Patient</button>
+        </div>
+        <p><a href="./#home">&larr; Back to the campus pages</a></p>
+      </div>
+    </section>
+
+    <!-- Clinician -->
+    <section id="view-clinician" hidden>
+      <div style="display:grid;gap:16px">
+        <nav class="tabs" role="tablist" aria-label="Clinician views">
+          <button role="tab" data-ctab="worklist" aria-selected="true">Worklist <span class="badge" id="badgeDiscuss" hidden></span></button>
+          <button role="tab" data-ctab="patients" aria-selected="false">Patients</button>
+          <button role="tab" data-ctab="import" aria-selected="false">Import results</button>
+          <button role="tab" data-ctab="outbreaks" aria-selected="false">Outbreak analysis</button>
+        </nav>
+        <div id="ctab-worklist"></div>
+        <div id="ctab-patients" hidden></div>
+        <div id="ctab-patient" hidden></div>
+        <div id="ctab-import" hidden></div>
+        <div id="ctab-outbreaks" hidden></div>
+      </div>
+    </section>
+
+    <!-- Patient -->
+    <section id="view-patient" hidden></section>
+
+    <!-- Researcher -->
+    <section id="view-researcher" hidden></section>
+    <footer class="site-foot">
+      <nav aria-label="More"><a href="./#method">How it works</a><a href="./#live">Live demo QR codes</a><a href="demo-data.html">Refresh demo data</a></nav>
+      <p>Synthetic data only. Class project (ASU BMI 461), not an official ASU service or a clinical laboratory system.</p>
+    </footer>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Main">
+  <div class="inner">
+    <a href="./#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</a>
+    <a href="./#report" data-nav="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Report</a>
+    <a href="lab.html" data-nav="lab" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/></svg>Lab</a>
+  </div>
+</nav>
+
+<!-- Filled in just before printing; the only thing that prints -->
+<div id="printArea"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="wastewater-config.js?v=6"></script>
+<script src="lab-config.js?v=2"></script>
+<script src="lab-demo.js?v=3"></script>
+<script src="lab-core.js?v=3"></script>
+<script src="demo-data.js?v=2"></script>
+<script src="session.js?v=3"></script>
+<script src="lab-app.js?v=4"></script>
+</body>
+</html>

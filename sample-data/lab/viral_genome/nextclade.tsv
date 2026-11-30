@@ -1,0 +1,3 @@
+index	seqName	clade	Nextclade_pango	qc.overallScore	qc.overallStatus	totalSubstitutions	totalDeletions	totalInsertions	totalFrameShifts	totalMissing	totalNonACGTNs	coverage	substitutions	aaSubstitutions	errors
+0	P-1012_resequenced		LP.8.1	8.4	good	91	31	0	0	420	0	0.986	C241T,C3037T,C14408T,A23403G	S:F456L,S:K478T,S:D614G,ORF1b:P314L	
+1	ASU-0412_failed		XFG	212.0	bad	70	12	0	3	11800	40	0.604	C241T	S:D614G	

@@ -1,0 +1,14 @@
+patient_code,collected_date,specimen,organism,antibiotic,mic,interpretation
+P-1019,2026-11-26,stool,Salmonella enterica,ampicillin,>32,R
+P-1019,2026-11-26,stool,Salmonella enterica,ceftriaxone,<=0.25,S
+P-1019,2026-11-26,stool,Salmonella enterica,ciprofloxacin,0.25,I
+P-1019,2026-11-26,stool,Salmonella enterica,trimethoprim-sulfamethoxazole,<=0.5,S
+P-1019,2026-11-26,stool,Salmonella enterica,azithromycin,4,S
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,ampicillin,>32,R
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,ceftriaxone,>64,R
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,cefepime,16,R
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,meropenem,<=0.25,S
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,ciprofloxacin,<=0.25,S
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,trimethoprim-sulfamethoxazole,>320,R
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,gentamicin,<=1,S
+P-1012,2026-11-27,urine,Klebsiella pneumoniae,nitrofurantoin,64,I
